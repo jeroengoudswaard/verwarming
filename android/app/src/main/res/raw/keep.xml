@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alleen vanuit Dart gebruikt: zonder deze regel verdwijnt het icoon uit de
+     release-APK en komt er geen enkele melding. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_melding" />

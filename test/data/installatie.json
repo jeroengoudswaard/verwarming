@@ -1,0 +1,7 @@
+[{"locationInfo":{"locationId":"100","name":"Thuis"},"gateways":[{"gatewayInfo":{"gatewayId":"200"},"temperatureControlSystems":[{
+"systemId":"300","modelType":"EvoTouch","allowedSystemModes":[{"systemMode":"HeatingOff"},{"systemMode":"Auto"},{"systemMode":"AutoWithReset"},{"systemMode":"AutoWithEco"},{"systemMode":"Away"}],
+"zones":[
+{"zoneId":"1","name":"Woonkamer","setpointCapabilities":{"minHeatSetpoint":5.0,"maxHeatSetpoint":35.0}},
+{"zoneId":"2","name":"Slaapkamer","setpointCapabilities":{"minHeatSetpoint":5.0,"maxHeatSetpoint":25.0}},
+{"zoneId":"3","name":"Badkamer","setpointCapabilities":{"minHeatSetpoint":5.0,"maxHeatSetpoint":35.0}}
+]}]}]}]

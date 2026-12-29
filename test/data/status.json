@@ -1,0 +1,8 @@
+{"locationId":"100","gateways":[{"gatewayId":"200","activeFaults":[],"temperatureControlSystems":[{
+"systemId":"300","activeFaults":[{"faultType":"IetsNieuws","since":"2026-12-28T10:00:00.1234567"}],
+"systemModeStatus":{"mode":"Away","isPermanent":false,"timeUntil":"2027-01-10T15:00:00Z"},
+"zones":[
+{"zoneId":"1","name":"Woonkamer","temperatureStatus":{"temperature":20.5,"isAvailable":true},"activeFaults":[],"setpointStatus":{"targetHeatTemperature":21.0,"setpointMode":"TemporaryOverride","until":"2026-12-29T17:00:00Z"}},
+{"zoneId":"2","name":"Slaapkamer","temperatureStatus":{"temperature":17.0,"isAvailable":true},"activeFaults":[{"faultType":"TempZoneActuatorLowBattery","since":"2026-12-26T08:15:00"}],"setpointStatus":{"targetHeatTemperature":16.0,"setpointMode":"FollowSchedule"}},
+{"zoneId":"3","name":"Badkamer","temperatureStatus":{"isAvailable":false},"activeFaults":[{"faultType":"TempZoneActuatorCommunicationLost","since":"2026-12-28T23:40:00"}],"setpointStatus":{"targetHeatTemperature":21.0,"setpointMode":"FollowSchedule"}}
+]}]}]}
