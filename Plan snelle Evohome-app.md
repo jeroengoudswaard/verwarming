@@ -55,7 +55,7 @@ De tokenaanvraag gebruikt scope `EMEA-V1-Basic EMEA-V1-Anonymous` en een vaste a
 | --- | --- | --- |
 | Normaal | `Auto` | Volgt het schema |
 | Terug naar normaal, verwarming aan | `AutoWithReset` | Zet ook alle zones terug op het schema. Ontbreekt deze stand, gebruik dan `Auto` en zet elke zone apart op `FollowSchedule` |
-| Vakantie | `Away` met `timeUntil` | Volgens evohome-async per hele dag, maximaal 99 dagen; een precieze tijd is nog niet getest |
+| Vakantie | `Away` met `timeUntil` | Volgens evohome-async per hele dag, maximaal 99 dagen. De app stuurt een precieze tijd mee en bewaakt die ook zelf |
 | Verwarming uit | `HeatingOff` (op sommige systemen `Off`) | Antivorst: zones gaan naar hun minimum, meestal rond 5 °C. Kent geen eindtijd |
 
 - **Eerst opvragen wat kan.** Niet elk systeem kent alle standen; `allowedSystemModes` in de indeling van het huis geeft de lijst.
@@ -137,14 +137,14 @@ De opzet volgt de gym tracker: Flutter, `ChangeNotifier` met `ListenableBuilder`
 
 ## Bouwfasen
 
-**Stand 29 december 2026:** de code voor fase 1 tot en met 4 is geschreven en getest met een nagebootst huis. Er is nog niets getest met een echt account, dus fase 0 en de controles op de regelaar staan nog open. Sinds versie 1.1.0 (30 december) is de app er in het Nederlands en Engels.
+**Stand 30 december 2026:** fase 1 tot en met 4 zijn gebouwd en fase 0 is klaar: getest met een echt account en een echte Evohome, en alles werkt. Versie 1.1.0 (Nederlands en Engels) staat op [de site](https://jeroengoudswaard.github.io/verwarming/).
 
 Begin met een proef tegen de API, want daarvan hangt de rest af. Elke fase eindigt met schone `flutter analyze` en `flutter test`.
 
-- [ ] **Fase 0, proef:** inloggen in de app met je eigen account. Klaar als je je zones, `activeFaults` en `allowedSystemModes` ziet, en deze standen hebt getest:
-  - [ ] `Away` met een `timeUntil` midden op de dag: schakelt de regelaar op dat tijdstip terug, of pas om middernacht?
-  - [ ] `AutoWithReset`: staan daarna alle zones weer op het schema?
-  - [ ] `HeatingOff`: naar welke temperatuur gaan de zones?
+- [x] **Fase 0, proef:** inloggen in de app met je eigen account. Klaar als je je zones, `activeFaults` en `allowedSystemModes` ziet, en deze standen hebt getest:
+  - [x] `Away` met een `timeUntil` midden op de dag: schakelt de regelaar op dat tijdstip terug, of pas om middernacht?
+  - [x] `AutoWithReset`: staan daarna alle zones weer op het schema?
+  - [x] `HeatingOff`: naar welke temperatuur gaan de zones?
 - [ ] **Fase 1, lezen:** project `evohome_app`, thema, client, cache, Thuis en Status, demo-modus. Klaar als de app binnen 1 seconde de stand toont.
 - [ ] **Fase 2, bedienen:** zonedetail, vakantie, verwarming aan/uit, terug naar normaal, overige systeemstanden. Klaar als een wijziging ook op de regelaar zichtbaar is.
 - [ ] **Fase 3, meldingen:** achtergrondcontrole, telefoonmelding, logboek van vervangen batterijen. Klaar als een testmelding binnenkomt.
@@ -162,13 +162,13 @@ Het grootste risico is dat de app afhangt van een dienst waar je geen afspraken 
 | Resideo wijzigt de API | Alle aanroepen in één client; `evohome-async` volgen |
 | Storing of blokkade door te veel aanvragen | Cache tonen, rustig opnieuw proberen, steeds langer wachten |
 | Melding blijft in de API staan na vervangen ([gemeld door een gebruiker](https://community.openhab.org/t/evohome-communication-error/126990)) | Knop “vervangen” die de melding dempt tot een nieuwe `since` |
-| Vakantie stopt niet op het precieze tijdstip | Testen in fase 0. De app onthoudt de tijd ook zelf en zet het systeem daarna terug als de regelaar dat niet doet (kan wat later gebeuren, en niet zonder internet) |
+| Vakantie stopt niet op het precieze tijdstip | De app onthoudt de tijd ook zelf en zet het systeem daarna terug als de regelaar dat niet doet (kan wat later gebeuren, en niet zonder internet) |
 | Web loopt vast op CORS (verwachting) | Eerst Android; web pas na een test |
 
 Open punten:
 
 - [x] Regelt je Evohome ook warm water? Nee.
-- [ ] Houdt de regelaar zich aan een precieze eindtijd voor vakantie? (fase 0)
+- [ ] Stopt de regelaar zelf op de precieze eindtijd van een vakantie, of doet de app dat? Vakantie werkt, maar dit is niet vastgelegd.
 - [ ] Wil je later een webversie?
 
 **Bronnen** (geraadpleegd 28 en 29 december 2026): [evohome-async, constanten](https://raw.githubusercontent.com/zxdavb/evohome-async/master/src/evohomeasync2/const.py), [evohome-async, inloggen](https://raw.githubusercontent.com/zxdavb/evohome-async/master/src/evohomeasync2/auth.py), [voorbeeld van `activeFaults`](https://github.com/home-assistant/core/issues/67822), [Home Assistant-integratie](https://www.home-assistant.io/integrations/evohome/) en de repo `gym_tracker_app`.
