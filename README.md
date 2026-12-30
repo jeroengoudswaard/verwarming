@@ -11,8 +11,17 @@ Het ontwerp staat in [Plan snelle Evohome-app.md](Plan%20snelle%20Evohome-app.md
     flutter test
     flutter build apk --release   # build/app/outputs/flutter-apk/app-release.apk
 
-Zonder `android/key.properties` is de APK getekend met de debug-sleutel van
-deze computer. Voor een vaste sleutel: zelfde bestand als bij Gym Tracker.
+Met `android/key.properties` tekent de build met de vaste sleutel, anders met
+de debug-sleutel van de computer. Sleutel en wachtwoord staan in `prive/`, dat
+niet in Git zit. Raak de sleutel niet kwijt: zonder kan de app niet meer worden
+bijgewerkt.
+
+## Uitbrengen
+
+Verhoog `version:` in `pubspec.yaml` (ook het getal na de `+`), commit en push
+een tag met hetzelfde nummer, bijvoorbeeld `v1.1.1`. De workflow
+`.github/workflows/release.yml` test, bouwt en zet de APK op de site. Handmatig
+starten op het tabblad Actions is een proef zonder publicatie.
 
 ## Opbouw
 

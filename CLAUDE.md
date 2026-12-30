@@ -11,7 +11,9 @@ Waar plan en code verschillen, geldt de code.
 - Release-build: `flutter build apk --release`
 - Publicatie: pagina en APK staan in `jeroengoudswaard.github.io`
   (map `verwarming/`, release `verwarming`)
-- Versie staat in `pubspec.yaml`
+- Versie staat in `pubspec.yaml`; uitbrengen gaat met een tag `vX.Y.Z` die
+  daarbij past (`.github/workflows/release.yml`, zie `README.md`)
+- Ondertekensleutel in `prive/` (niet in Git) en in de GitHub-secrets
 
 ## Keuzes om aan te houden
 
