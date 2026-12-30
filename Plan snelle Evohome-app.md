@@ -137,7 +137,7 @@ De opzet volgt de gym tracker: Flutter, `ChangeNotifier` met `ListenableBuilder`
 
 ## Bouwfasen
 
-**Stand 30 december 2026:** fase 1 tot en met 4 zijn gebouwd en fase 0 is klaar: getest met een echt account en een echte Evohome, en alles werkt. Versie 1.1.0 (Nederlands en Engels) staat op [de site](https://jeroengoudswaard.github.io/verwarming/).
+**Stand 30 december 2026:** fase 1 tot en met 4 zijn gebouwd en fase 0 is klaar: getest met een echt account en een echte Evohome, en alles werkt, ook de batterijmelding en het snelle openen. Alleen de automatische release met een vaste ondertekensleutel staat nog open. Versie 1.1.0 (Nederlands en Engels) staat op [de site](https://jeroengoudswaard.github.io/verwarming/).
 
 Begin met een proef tegen de API, want daarvan hangt de rest af. Elke fase eindigt met schone `flutter analyze` en `flutter test`.
 
@@ -145,10 +145,10 @@ Begin met een proef tegen de API, want daarvan hangt de rest af. Elke fase eindi
   - [x] `Away` met een `timeUntil` midden op de dag: schakelt de regelaar op dat tijdstip terug, of pas om middernacht?
   - [x] `AutoWithReset`: staan daarna alle zones weer op het schema?
   - [x] `HeatingOff`: naar welke temperatuur gaan de zones?
-- [ ] **Fase 1, lezen:** project `evohome_app`, thema, client, cache, Thuis en Status, demo-modus. Klaar als de app binnen 1 seconde de stand toont.
-- [ ] **Fase 2, bedienen:** zonedetail, vakantie, verwarming aan/uit, terug naar normaal, overige systeemstanden. Klaar als een wijziging ook op de regelaar zichtbaar is.
-- [ ] **Fase 3, meldingen:** achtergrondcontrole, telefoonmelding, logboek van vervangen batterijen. Klaar als een testmelding binnenkomt.
-- [ ] **Fase 4, schema’s:** bekijken, dag kopiëren, wijzigen. Bewaar vóór de eerste wijziging een kopie van alle schema’s.
+- [x] **Fase 1, lezen:** project `evohome_app`, thema, client, cache, Thuis en Status, demo-modus. Klaar als de app binnen 1 seconde de stand toont.
+- [x] **Fase 2, bedienen:** zonedetail, vakantie, verwarming aan/uit, terug naar normaal, overige systeemstanden. Klaar als een wijziging ook op de regelaar zichtbaar is.
+- [x] **Fase 3, meldingen:** achtergrondcontrole, telefoonmelding, logboek van vervangen batterijen. Klaar als een testmelding binnenkomt.
+- [x] **Fase 4, schema’s:** bekijken, dag kopiëren, wijzigen. Bewaar vóór de eerste wijziging een kopie van alle schema’s.
 - [ ] **Release:** `release.yml` van de gym tracker overnemen en publiceren op je eigen site.
 
 Voor de tests: bewaar de JSON uit fase 0, zonder persoonlijke gegevens, als testbestand. Voeg daarin zelf een `LowBattery`-storing toe.
