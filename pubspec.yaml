@@ -1,7 +1,7 @@
 name: evohome_app
 description: "Verwarming: snelle Evohome-app met batterijmeldingen."
 publish_to: 'none'
-version: 1.1.0+2
+version: 1.1.1+3
 
 environment:
   sdk: ^3.13.3
