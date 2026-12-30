@@ -137,7 +137,7 @@ De opzet volgt de gym tracker: Flutter, `ChangeNotifier` met `ListenableBuilder`
 
 ## Bouwfasen
 
-**Stand 29 december 2026:** de code voor fase 1 tot en met 4 is geschreven en getest met een nagebootst huis. Er is nog niets getest met een echt account, dus fase 0 en de controles op de regelaar staan nog open. De app is alleen Nederlands.
+**Stand 29 december 2026:** de code voor fase 1 tot en met 4 is geschreven en getest met een nagebootst huis. Er is nog niets getest met een echt account, dus fase 0 en de controles op de regelaar staan nog open. Sinds versie 1.1.0 (30 december) is de app er in het Nederlands en Engels.
 
 Begin met een proef tegen de API, want daarvan hangt de rest af. Elke fase eindigt met schone `flutter analyze` en `flutter test`.
 

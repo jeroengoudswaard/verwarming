@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../models/models.dart';
+import '../teksten.dart';
 import 'demo_api.dart';
 import 'evohome_api.dart';
 import 'evohome_client.dart';
@@ -38,6 +39,7 @@ class EvohomeRepository extends ChangeNotifier {
   Map<String, Schema> _schemas = {};
   Set<String> _gedempt = {};
   List<Vervanging> _logboek = [];
+  Map<String, ZoneNamen> _zoneNamen = {};
   DateTime? _vakantieEinde;
   String? _schemaKopie;
   DateTime? _schemaKopieOp;
@@ -69,8 +71,27 @@ class EvohomeRepository extends ChangeNotifier {
           if (!_gedempt.contains(s.sleutel)) s
       ];
 
-  String zoneNaam(String? id) =>
-      (id == null ? null : _inst?.zone(id)?.naam) ?? 'Systeem';
+  /// Naam zoals in Evohome, null voor het systeem zelf.
+  String? _evohomeNaam(String? id) => id == null ? null : _inst?.zone(id)?.naam;
+
+  ZoneNamen? eigenNamen(String? id) => _zoneNamen[id];
+
+  /// Naam om te tonen, in de taal van [tx].
+  String zoneNaam(AppStrings tx, String? id) =>
+      tx.zone(_evohomeNaam(id), eigen: eigenNamen(id));
+
+  String logboekNaam(AppStrings tx, Vervanging v) =>
+      v.zoneId == null && v.zone.isNotEmpty
+          ? v.zone
+          : tx.zone(v.zone, eigen: eigenNamen(v.zoneId));
+
+  /// Alleen in deze app; gaat nooit naar Evohome.
+  Future<void> zetNamen(String id, ZoneNamen n) async {
+    _zoneNamen = {..._zoneNamen, id: n};
+    notifyListeners();
+    await _bewaar('zoneNamen',
+        jsonEncode({for (final e in _zoneNamen.entries) e.key: e.value.toJson()}));
+  }
 
   // ─── OPSTARTEN ───────────────────────────────────────────
 
@@ -100,6 +121,13 @@ class EvohomeRepository extends ChangeNotifier {
     _logboek = lees('logboek',
             (j) => [for (final v in j as List) Vervanging.fromJson(obj(v))]) ??
         [];
+    _zoneNamen = lees(
+            'zoneNamen',
+            (j) => {
+                  for (final e in obj(j).entries)
+                    e.key: ZoneNamen.fromJson(obj(e.value))
+                }) ??
+        {};
     _vakantieEinde = leesTijd(d['vakantieEinde']);
     _schemaKopie = d['schemaKopie'];
     _schemaKopieOp = leesTijd(d['schemaKopieOp']);
@@ -174,6 +202,7 @@ class EvohomeRepository extends ChangeNotifier {
     _demo = aan;
     _demoApi = null;
     _logboek = [];
+    _zoneNamen = {};
     if (!aan) await laad();
     notifyListeners();
     if (ingelogd) await ververs(handmatig: true);
@@ -221,8 +250,7 @@ class EvohomeRepository extends ChangeNotifier {
     } catch (e) {
       debugPrint('Verversen: $e');
       if (versie == _versie) {
-        _fout = const EvohomeFout(
-            FoutSoort.server, 'Onverwacht antwoord van Resideo.');
+        _fout = const EvohomeFout(Fout.onverwacht);
         _mislukt++;
       }
     } finally {
@@ -370,7 +398,11 @@ class EvohomeRepository extends ChangeNotifier {
   Future<void> batterijVervangen(Storing s) async {
     _gedempt = {..._gedempt, s.sleutel};
     _logboek = [
-      Vervanging(zone: zoneNaam(s.zoneId), type: s.type, op: nu()),
+      Vervanging(
+          zone: _evohomeNaam(s.zoneId) ?? '',
+          zoneId: s.zoneId,
+          type: s.type,
+          op: nu()),
       ..._logboek,
     ];
     notifyListeners();
@@ -381,7 +413,7 @@ class EvohomeRepository extends ChangeNotifier {
   Future<void> vervangenOngedaan(Storing s) async {
     _gedempt = {..._gedempt}..remove(s.sleutel);
     final i = _logboek
-        .indexWhere((v) => v.zone == zoneNaam(s.zoneId) && v.type == s.type);
+        .indexWhere((v) => v.zoneId == s.zoneId && v.type == s.type);
     if (i >= 0) _logboek = [..._logboek]..removeAt(i);
     notifyListeners();
     await _bewaar('gedempt', jsonEncode(_gedempt.toList()));

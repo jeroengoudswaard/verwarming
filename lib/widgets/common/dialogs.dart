@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../teksten.dart';
 import '../../theme/app_theme.dart';
 
 /// Ja/nee-dialoog. [gevaarlijk] kleurt de bevestigknop rood.
@@ -19,7 +20,7 @@ Future<bool> bevestig(
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Annuleren')),
+            child: Text(AppStrings.of(ctx).annuleren)),
         FilledButton(
           style: gevaarlijk
               ? FilledButton.styleFrom(

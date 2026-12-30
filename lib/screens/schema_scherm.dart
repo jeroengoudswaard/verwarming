@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../teksten.dart';
 import '../models/models.dart';
 import '../services/evohome_api.dart';
 import '../services/evohome_repository.dart';
-import '../teksten.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common/buttons.dart';
 import '../widgets/common/card_container.dart';
@@ -18,8 +18,9 @@ class SchemaLijst extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = isDonker(context);
+    final tx = AppStrings.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text("Schema's")),
+      appBar: AppBar(title: Text(tx.schemas)),
       body: ListenableBuilder(
         listenable: repo,
         builder: (context, _) => ListView(
@@ -32,8 +33,8 @@ class SchemaLijst extends StatelessWidget {
                   donker: d,
                   padding: EdgeInsets.zero,
                   child: Regel(
-                    titel: z.naam,
-                    uitleg: _volgende(z.id),
+                    titel: repo.zoneNaam(tx, z.id),
+                    uitleg: _volgende(tx, z.id),
                     onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                             builder: (_) => SchemaScherm(repo: repo, zone: z))),
@@ -46,11 +47,11 @@ class SchemaLijst extends StatelessWidget {
     );
   }
 
-  String _volgende(String id) {
+  String _volgende(AppStrings tx, String id) {
     final v = repo.schema(id)?.volgende(repo.nu());
     return v == null
-        ? 'Schema nog niet opgehaald'
-        : 'Hierna ${graden(v.graden)} om ${momentTekst(v.moment, repo.nu())}';
+        ? tx.schemaNietOpgehaald
+        : tx.hierna(v.graden, tx.momentTekst(v.moment, repo.nu()));
   }
 }
 
@@ -71,9 +72,11 @@ class _SchemaSchermState extends State<SchemaScherm> {
   bool _gewijzigd = false;
   bool _bezig = false;
   bool _vers = false; // pas wijzigen op basis van het actuele schema
-  String? _fout;
+  EvohomeFout? _fout;
 
   EvohomeRepository get repo => widget.repo;
+  AppStrings get tx => AppStrings.of(context);
+  String get _zoneNaam => repo.zoneNaam(tx, widget.zone.id);
 
   @override
   void initState() {
@@ -95,7 +98,7 @@ class _SchemaSchermState extends State<SchemaScherm> {
         _vers = true;
       });
     } on EvohomeFout catch (e) {
-      if (mounted) setState(() => _fout = e.tekst);
+      if (mounted) setState(() => _fout = e);
     }
   }
 
@@ -109,6 +112,7 @@ class _SchemaSchermState extends State<SchemaScherm> {
 
   Future<void> _bewaar(Schema s) async {
     final m = ScaffoldMessenger.of(context);
+    final tx = this.tx;
     setState(() => _bezig = true);
     try {
       await repo.zetSchema(widget.zone.id, s);
@@ -117,9 +121,9 @@ class _SchemaSchermState extends State<SchemaScherm> {
         _neem(s);
         _gewijzigd = false;
       });
-      meld(m, 'Schema opgeslagen.');
+      meld(m, tx.schemaOpgeslagen);
     } on EvohomeFout catch (e) {
-      meld(m, 'Niet gelukt. ${e.tekst}');
+      meld(m, '${tx.nietGelukt} ${tx.fout(e)}');
     } finally {
       if (mounted) setState(() => _bezig = false);
     }
@@ -130,15 +134,15 @@ class _SchemaSchermState extends State<SchemaScherm> {
     var minuut = p?.minuut ?? 12 * 60;
     var gr = p?.graden ?? 20.0;
     await toonSheet<void>(context,
-        titel: p == null ? 'Moment toevoegen' : 'Moment wijzigen',
-        sub: hoofdletter(dagNaam(_dag)), inhoud: (c, zet) {
+        titel: p == null ? tx.momentToevoegen : tx.momentWijzigen,
+        sub: hoofdletter(tx.dagNaam(_dag)), inhoud: (c, zet) {
       final bezet =
           punten.any((q) => !identical(q, p) && q.minuut == minuut);
       return [
         Keuze(
           icoon: Icons.schedule,
           titel: Schakelpunt(minuut, gr).tijd,
-          rechts: 'Vanaf',
+          rechts: tx.vanafLabel,
           gekozen: false,
           onTap: () async {
             final k = await showTimePicker(
@@ -158,13 +162,13 @@ class _SchemaSchermState extends State<SchemaScherm> {
         if (bezet)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text('Er is al een moment op deze tijd.',
+            child: Text(tx.tijdBezet,
                 style: TextStyle(color: AppKleuren.gevaar(isDonker(c)))),
           ),
         PrimaryButton(
           donker: isDonker(c),
           breed: true,
-          tekst: p == null ? 'Toevoegen' : 'Klaar',
+          tekst: p == null ? tx.toevoegen : tx.klaar,
           onPressed: bezet
               ? null
               : () {
@@ -184,7 +188,7 @@ class _SchemaSchermState extends State<SchemaScherm> {
                     Navigator.pop(c);
                     _wijzig(() => punten.remove(p));
                   },
-            child: const Text('Verwijderen'),
+            child: Text(tx.verwijderen),
           ),
       ];
     });
@@ -193,12 +197,12 @@ class _SchemaSchermState extends State<SchemaScherm> {
   Future<void> _kopieer() async {
     final naar = <int>{};
     await toonSheet<void>(context,
-        titel: '${hoofdletter(dagNaam(_dag))} kopiëren naar', inhoud: (c, zet) => [
+        titel: tx.kopieerNaar(_dag), inhoud: (c, zet) => [
               for (var i = 0; i < 7; i++)
                 if (i != _dag)
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(hoofdletter(dagNaam(i))),
+                    title: Text(hoofdletter(tx.dagNaam(i))),
                     value: naar.contains(i),
                     onChanged: (v) =>
                         zet(() => v! ? naar.add(i) : naar.remove(i)),
@@ -207,7 +211,7 @@ class _SchemaSchermState extends State<SchemaScherm> {
               PrimaryButton(
                 donker: isDonker(c),
                 breed: true,
-                tekst: 'Kopiëren',
+                tekst: tx.kopieren,
                 onPressed: naar.isEmpty
                     ? null
                     : () {
@@ -225,10 +229,10 @@ class _SchemaSchermState extends State<SchemaScherm> {
   Future<void> _herstel(Schema kopie) async {
     if (await bevestig(context,
         donker: isDonker(context),
-        titel: 'Oorspronkelijk schema terugzetten?',
-        tekst:
-            'Dit is het schema van ${widget.zone.naam} van ${datumTekst(repo.schemaKopieOp!, repo.nu())}, vóór je eerste wijziging in deze app.',
-        jaTekst: 'Terugzetten')) {
+        titel: tx.herstelVraag,
+        tekst: tx.herstelUitleg(
+            _zoneNaam, tx.datumTekst(repo.schemaKopieOp!, repo.nu())),
+        jaTekst: tx.terugzetten)) {
       await _bewaar(kopie);
     }
   }
@@ -236,6 +240,7 @@ class _SchemaSchermState extends State<SchemaScherm> {
   @override
   Widget build(BuildContext context) {
     final d = isDonker(context);
+    final tx = AppStrings.of(context);
     final kopie = repo.schemaUitKopie(widget.zone.id);
     return PopScope(
       canPop: !_gewijzigd,
@@ -244,30 +249,30 @@ class _SchemaSchermState extends State<SchemaScherm> {
         final nav = Navigator.of(context);
         if (await bevestig(context,
             donker: d,
-            titel: 'Wijzigingen weggooien?',
-            tekst: 'Je hebt het schema nog niet opgeslagen.',
-            jaTekst: 'Weggooien',
+            titel: tx.weggooienVraag,
+            tekst: tx.weggooienUitleg,
+            jaTekst: tx.weggooien,
             gevaarlijk: true)) {
           nav.pop();
         }
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.zone.naam),
+          title: Text(_zoneNaam),
           actions: [
             if (_dagen != null && _vers)
               PopupMenuButton<VoidCallback>(
-                tooltip: 'Meer',
+                tooltip: tx.tabMeer,
                 enabled: !_bezig,
                 onSelected: (f) => f(),
                 itemBuilder: (_) => [
                   PopupMenuItem(
                       value: _kopieer,
-                      child: const Text('Dag kopiëren naar andere dagen')),
+                      child: Text(tx.kopieerDag)),
                   if (kopie != null)
                     PopupMenuItem(
                         value: () => _herstel(kopie),
-                        child: const Text('Oorspronkelijk schema terugzetten')),
+                        child: Text(tx.herstelSchema)),
                 ],
               ),
           ],
@@ -280,7 +285,7 @@ class _SchemaSchermState extends State<SchemaScherm> {
                   child: PrimaryButton(
                       donker: d,
                       breed: true,
-                      tekst: _bezig ? 'Bezig met opslaan' : 'Schema opslaan',
+                      tekst: _bezig ? tx.opslaanBezig : tx.schemaOpslaan,
                       onPressed: _bezig ? null : () => _bewaar(Schema(_dagen!))),
                 ),
               )
@@ -294,11 +299,11 @@ class _SchemaSchermState extends State<SchemaScherm> {
       : LegeStaat(
           donker: d,
           icoon: Icons.calendar_view_week,
-          titel: _fout == null ? 'Geen schema' : 'Schema ophalen mislukt',
-          uitleg: _fout ?? 'Deze zone heeft geen schema in Evohome.',
+          titel: _fout == null ? tx.geenSchema : tx.schemaMislukt,
+          uitleg: _fout == null ? tx.geenSchemaUitleg : tx.fout(_fout!),
           knop: _fout == null
               ? null
-              : SecondaryButton(donker: d, tekst: 'Opnieuw', onPressed: _haal));
+              : SecondaryButton(donker: d, tekst: tx.opnieuw, onPressed: _haal));
 
   Widget _inhoud(bool d) {
     final punten = _dagen![_dag];
@@ -313,7 +318,7 @@ class _SchemaSchermState extends State<SchemaScherm> {
                 padding: const EdgeInsets.symmetric(horizontal: 2),
                 child: Semantics(
                   selected: i == _dag,
-                  label: dagNaam(i),
+                  label: tx.dagNaam(i),
                   excludeSemantics: true,
                   button: true,
                   onTap: () => setState(() => _dag = i),
@@ -328,7 +333,7 @@ class _SchemaSchermState extends State<SchemaScherm> {
                       child: SizedBox(
                         height: 48,
                         child: Center(
-                          child: Text(dagNaam(i).substring(0, 2),
+                          child: Text(tx.dagKort(i),
                               style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   color: i == _dag
@@ -351,7 +356,7 @@ class _SchemaSchermState extends State<SchemaScherm> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
-                    'Dit is het bewaarde schema. Wijzigen kan pas als er verbinding is. ${_fout!}',
+                    '${tx.bewaardSchema} ${tx.fout(_fout!)}',
                     style: bijtekst(d)),
               ),
             for (final p in punten)
@@ -363,9 +368,9 @@ class _SchemaSchermState extends State<SchemaScherm> {
                   onTap: wijzigbaar ? () => _bewerk(p) : null,
                   child: Row(children: [
                     Expanded(
-                        child: Text('vanaf ${p.tijd}',
+                        child: Text(tx.vanaf(p.tijd),
                             style: const TextStyle(fontSize: AppMaten.fsGroot))),
-                    Text(graden(p.graden),
+                    Text(tx.graden(p.graden),
                         style: const TextStyle(
                             fontSize: AppMaten.fsTitel,
                             fontWeight: FontWeight.w700)),
@@ -378,8 +383,8 @@ class _SchemaSchermState extends State<SchemaScherm> {
                 breed: true,
                 icoon: Icons.add,
                 tekst: punten.length >= Schema.maxPerDag
-                    ? 'Maximaal ${Schema.maxPerDag} momenten per dag'
-                    : 'Moment toevoegen',
+                    ? tx.maxMomenten(Schema.maxPerDag)
+                    : tx.momentToevoegen,
                 onPressed: wijzigbaar && punten.length < Schema.maxPerDag
                     ? _bewerk
                     : null),

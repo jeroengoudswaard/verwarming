@@ -385,16 +385,38 @@ class Schema {
   }
 }
 
+/// Zelf ingevulde namen van een zone; leeg = de automatische naam.
+class ZoneNamen {
+  final String nl;
+  final String en;
+  const ZoneNamen({this.nl = '', this.en = ''});
+
+  Json toJson() => {'nl': nl, 'en': en};
+  factory ZoneNamen.fromJson(Json j) =>
+      ZoneNamen(nl: j['nl'] as String? ?? '', en: j['en'] as String? ?? '');
+}
+
 /// Regel in het logboek van vervangen batterijen.
 class Vervanging {
+  /// Naam zoals die toen in Evohome stond; leeg = het systeem zelf.
   final String zone;
+
+  /// Ontbreekt bij regels van voor versie 1.1; die blijven zoals ze zijn.
+  final String? zoneId;
   final String type;
   final DateTime op;
-  const Vervanging({required this.zone, required this.type, required this.op});
+  const Vervanging(
+      {required this.zone, this.zoneId, required this.type, required this.op});
 
-  Json toJson() => {'zone': zone, 'type': type, 'op': op.toIso8601String()};
+  Json toJson() => {
+        'zone': zone,
+        if (zoneId != null) 'zoneId': zoneId,
+        'type': type,
+        'op': op.toIso8601String()
+      };
   factory Vervanging.fromJson(Json j) => Vervanging(
       zone: j['zone'] as String,
+      zoneId: j['zoneId'] as String?,
       type: j['type'] as String,
       op: DateTime.parse(j['op'] as String));
 }

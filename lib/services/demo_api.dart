@@ -13,7 +13,7 @@ class DemoApi implements EvohomeApi {
     ('2', 'Keuken', 20.0, 19.5),
     ('3', 'Slaapkamer', 17.0, 16.0),
     ('4', 'Badkamer', null, 21.0),
-    ('5', 'Kantoor', 18.0, 20.0),
+    ('5', 'Werkkamer', 18.0, 20.0),
     ('6', 'Zolder', 15.0, 15.0),
   ];
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_config.dart';
+import 'teksten.dart';
 import 'main_nav.dart';
 import 'screens/login_scherm.dart';
 import 'services/evohome_repository.dart';
@@ -23,13 +24,21 @@ class VerwarmingApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: config,
         builder: (context, _) => MaterialApp(
-          title: 'Verwarming',
+          // Zelfde naam als onder het icoon: volgt Android, niet de app-taal.
+          onGenerateTitle: (_) => AppStrings(
+                  nl: AppStrings.kiesLocale(WidgetsBinding
+                              .instance.platformDispatcher.locales)
+                          .languageCode ==
+                      'nl')
+              .verwarming,
           debugShowCheckedModeBanner: false,
           theme: bouwThema(false),
           darkTheme: bouwThema(true),
           themeMode: config.thema,
-          locale: const Locale('nl'),
-          supportedLocales: const [Locale('nl')],
+          locale: config.locale,
+          supportedLocales: AppStrings.locales,
+          localeListResolutionCallback: (voorkeur, _) =>
+              AppStrings.kiesLocale(voorkeur),
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           // Tekstschaal begrenzen, zelfde grens als Gym Tracker.
           builder: (context, child) => MediaQuery(

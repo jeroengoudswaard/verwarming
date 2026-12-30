@@ -28,6 +28,7 @@ void main() {
     t.view.physicalSize = maat;
     t.view.devicePixelRatio = 1;
     t.platformDispatcher.textScaleFactorTestValue = schaal;
+    t.platformDispatcher.localesTestValue = const [Locale('nl', 'NL')];
     addTearDown(t.view.reset);
     addTearDown(t.platformDispatcher.clearAllTestValues);
     final opslag = GeheugenOpslag({if (demo) 'demo': 'ja'});

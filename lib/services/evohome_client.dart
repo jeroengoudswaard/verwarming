@@ -60,21 +60,18 @@ class EvohomeClient implements EvohomeApi {
         ));
     if (r.statusCode == 400 || r.statusCode == 401) {
       if (r.body.contains('attempt_limit_exceeded')) {
-        throw const EvohomeFout(FoutSoort.teDruk,
-            'Te vaak geprobeerd in te loggen. Wacht een kwartier en probeer het opnieuw.');
+        throw const EvohomeFout(Fout.teVaakInloggen);
       }
       throw EvohomeFout(
-          FoutSoort.inloggen,
-          velden['grant_type'] == 'password'
-              ? 'E-mailadres of wachtwoord klopt niet.'
-              : 'Je bent uitgelogd. Log opnieuw in.');
+velden['grant_type'] == 'password'
+          ? Fout.onjuisteInlog
+          : Fout.uitgelogd);
     }
     _controleer(r);
     final j = _json(r) as Map;
     final access = j['access_token'], refresh = j['refresh_token'];
     if (access is! String || refresh is! String) {
-      throw const EvohomeFout(
-          FoutSoort.server, 'Onverwacht antwoord van Resideo bij het inloggen.');
+      throw const EvohomeFout(Fout.onverwacht);
     }
     final sec = int.tryParse('${j['expires_in']}') ?? 1800;
     await _tokens.zet('refresh', refresh);
@@ -99,8 +96,7 @@ class EvohomeClient implements EvohomeApi {
       return access;
     }
     if (refresh == null) {
-      throw const EvohomeFout(
-          FoutSoort.inloggen, 'Je bent uitgelogd. Log opnieuw in.');
+      throw const EvohomeFout(Fout.uitgelogd);
     }
     Map<String, String> velden(String r) =>
         {'grant_type': 'refresh_token', 'scope': _scope, 'refresh_token': r};
@@ -121,29 +117,26 @@ class EvohomeClient implements EvohomeApi {
     try {
       return await f().timeout(const Duration(seconds: 20));
     } on TimeoutException {
-      throw const EvohomeFout(FoutSoort.netwerk, 'Resideo reageert niet.');
+      throw const EvohomeFout(Fout.geenReactie);
     } on Exception {
       // SocketException, HandshakeException, ClientException.
-      throw const EvohomeFout(FoutSoort.netwerk, 'Geen verbinding.');
+      throw const EvohomeFout(Fout.geenVerbinding);
     }
   }
 
   void _controleer(http.Response r) {
     if (r.statusCode < 400) return;
     if (r.statusCode == 429) {
-      throw const EvohomeFout(FoutSoort.teDruk,
-          'Resideo krijgt te veel aanvragen. Wacht even en probeer het opnieuw.');
+      throw const EvohomeFout(Fout.teDruk);
     }
-    throw EvohomeFout(
-        FoutSoort.server, 'Resideo geeft een fout (${r.statusCode}).');
+    throw EvohomeFout(Fout.serverfout, status: r.statusCode);
   }
 
   Object? _json(http.Response r) {
     try {
       return jsonDecode(utf8.decode(r.bodyBytes));
     } on FormatException {
-      throw const EvohomeFout(
-          FoutSoort.server, 'Onverwacht antwoord van Resideo.');
+      throw const EvohomeFout(Fout.onverwacht);
     }
   }
 
@@ -191,8 +184,7 @@ class EvohomeClient implements EvohomeApi {
       final staat = t is Map ? t['state'] : null;
       if (staat == 'Succeeded') return;
       if (staat == 'Failed') {
-        throw const EvohomeFout(
-            FoutSoort.server, 'De regelaar heeft de wijziging niet uitgevoerd.');
+        throw const EvohomeFout(Fout.nietUitgevoerd);
       }
     }
   }
@@ -209,8 +201,7 @@ class EvohomeClient implements EvohomeApi {
         'location/installationInfo?userId=${gebruiker['userId']}&includeTemperatureControlSystems=True');
     final inst = Installatie.vanApi(j as List);
     if (inst == null) {
-      throw const EvohomeFout(
-          FoutSoort.server, 'Geen Evohome gevonden bij dit account.');
+      throw const EvohomeFout(Fout.geenEvohome);
     }
     return inst;
   }
@@ -222,8 +213,7 @@ class EvohomeClient implements EvohomeApi {
     final s = HuisStatus.vanApi((j as Map).cast<String, dynamic>(),
         systeemId: inst.systeemId, opgehaald: DateTime.now());
     if (s == null) {
-      throw const EvohomeFout(FoutSoort.server,
-          'Regelaar niet gevonden. Ververs de indeling via Meer.');
+      throw const EvohomeFout(Fout.regelaarWeg);
     }
     return s;
   }
@@ -239,8 +229,7 @@ class EvohomeClient implements EvohomeApi {
   Future<void> zetStand(Installatie inst, HuisStand stand, {DateTime? tot}) {
     final naam = inst.apiNaamVoor(stand);
     if (naam == null) {
-      throw const EvohomeFout(
-          FoutSoort.server, 'Je Evohome kent deze stand niet.');
+      throw const EvohomeFout(Fout.standOnbekend);
     }
     return _zetModus(inst, naam, tot);
   }

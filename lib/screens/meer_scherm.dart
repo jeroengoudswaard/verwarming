@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../app_config.dart';
+import '../teksten.dart';
 import '../services/evohome_repository.dart';
 import '../services/meldingen_service.dart';
-import '../teksten.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common/card_container.dart';
 import '../widgets/common/dialogs.dart';
 import '../widgets/onderdelen.dart';
 import 'schema_scherm.dart';
+import 'zone_namen_scherm.dart';
 
 class MeerScherm extends StatelessWidget {
   final AppConfig config;
@@ -23,6 +24,7 @@ class MeerScherm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = isDonker(context);
+    final tx = AppStrings.of(context);
     Widget kaart(List<Widget> rijen) => CardContainer(
           donker: d,
           padding: EdgeInsets.zero,
@@ -37,69 +39,70 @@ class MeerScherm extends StatelessWidget {
         .push(MaterialPageRoute<void>(builder: (_) => scherm));
 
     return Column(children: [
-      const Kop(titel: 'Meer'),
+      Kop(titel: tx.tabMeer),
       Expanded(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: [
-            SectieKop(donker: d, tekst: 'Verwarming'),
+            SectieKop(donker: d, tekst: tx.verwarming),
             kaart([
               Regel(
                   icoon: Icons.calendar_view_week,
-                  titel: "Schema's",
-                  uitleg: 'Per zone bekijken en wijzigen',
+                  titel: tx.schemas,
+                  uitleg: tx.schemasUitleg,
                   onTap: () => open(SchemaLijst(repo: repo))),
               Regel(
                   icoon: Icons.battery_full,
-                  titel: 'Vervangen batterijen',
+                  titel: tx.vervangenBatterijen,
                   uitleg: repo.logboek.isEmpty
-                      ? 'Nog geen'
-                      : 'Laatste: ${repo.logboek.first.zone}, ${datumTekst(repo.logboek.first.op, repo.nu())}',
+                      ? tx.nogGeen
+                      : tx.laatste(
+                          repo.logboekNaam(tx, repo.logboek.first),
+                          tx.datumTekst(repo.logboek.first.op, repo.nu())),
                   onTap: () => open(LogboekScherm(repo: repo))),
               Regel(
+                  icoon: Icons.translate,
+                  titel: tx.zoneNamen,
+                  uitleg: tx.zoneNamenUitleg,
+                  onTap: () => open(ZoneNamenScherm(repo: repo))),
+              Regel(
                   icoon: Icons.sync,
-                  titel: 'Indeling verversen',
-                  uitleg: 'Na het toevoegen of hernoemen van een zone',
+                  titel: tx.indelingVerversen,
+                  uitleg: tx.indelingUitleg,
                   onTap: () => voerUit(context, repo.verversIndeling,
-                      klaar: 'Indeling ververst.')),
+                      klaar: tx.indelingVerverst)),
             ]),
-            SectieKop(donker: d, tekst: 'Weergave'),
+            SectieKop(donker: d, tekst: tx.weergave),
             CardContainer(
               donker: d,
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text('Thema',
-                        style: TextStyle(
-                            fontSize: AppMaten.fsGroot,
-                            fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 10),
-                    SegmentedButton<ThemeMode>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(
-                            value: ThemeMode.system, label: Text('Systeem')),
-                        ButtonSegment(
-                            value: ThemeMode.light, label: Text('Licht')),
-                        ButtonSegment(
-                            value: ThemeMode.dark, label: Text('Donker')),
-                      ],
-                      selected: {config.thema},
-                      onSelectionChanged: (s) => config.zetThema(s.first),
-                      style: SegmentedButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                        selectedBackgroundColor: AppKleuren.accent(d),
-                        selectedForegroundColor: AppKleuren.opAccent(d),
-                      ),
+                    _Segmenten(
+                      titel: tx.taal,
+                      opties: {for (final t in AppTaal.values) t: tx.taalNaam(t)},
+                      gekozen: config.taal,
+                      onKies: config.zetTaal,
+                    ),
+                    const SizedBox(height: 16),
+                    _Segmenten(
+                      titel: tx.thema,
+                      opties: {
+                        ThemeMode.system: tx.systeem,
+                        ThemeMode.light: tx.licht,
+                        ThemeMode.dark: tx.donker,
+                      },
+                      gekozen: config.thema,
+                      onKies: config.zetThema,
                     ),
                   ]),
             ),
-            SectieKop(donker: d, tekst: 'Meldingen'),
+            SectieKop(donker: d, tekst: tx.meldingen),
             kaart([
               MergeSemantics(
                 child: Regel(
-                  titel: 'Batterijen en storingen',
-                  uitleg: 'Controleert ongeveer 2 keer per dag',
+                  titel: tx.batterijenEnStoringen,
+                  uitleg: tx.meldingenUitleg,
                   rechts: Switch(
                       value: config.meldingen,
                       onChanged: (v) => _zetMeldingen(context, v)),
@@ -107,31 +110,30 @@ class MeerScherm extends StatelessWidget {
               ),
               if (config.meldingen)
                 Regel(
-                    titel: 'Testmelding sturen',
+                    titel: tx.testmelding,
                     onTap: () async {
                       final m = ScaffoldMessenger.of(context);
                       if (await meldingen.vraagToestemming()) {
-                        await meldingen.toon(2, 'Slaapkamer: vervang batterij',
-                            'Dit is een test. Zo ziet een melding eruit.');
+                        await meldingen.toon(2, tx.testTitel, tx.testTekst);
                       } else {
-                        meld(m, _geenToestemming);
+                        meld(m, tx.geenToestemming);
                       }
                     }),
             ]),
-            SectieKop(donker: d, tekst: 'Account'),
+            SectieKop(donker: d, tekst: tx.account),
             kaart([
               if (!repo.demo)
                 Regel(
-                  titel: 'Resideo-account',
+                  titel: tx.resideoAccount,
                   uitleg: repo.email,
                   rechts: TextButton(
                       onPressed: () => _logUit(context, d),
-                      child: const Text('Uitloggen')),
+                      child: Text(tx.uitloggen)),
                 ),
               MergeSemantics(
                 child: Regel(
-                  titel: 'Demo-modus',
-                  uitleg: 'Voorbeeldhuis, verandert niets aan je verwarming',
+                  titel: tx.demoModus,
+                  uitleg: tx.demoUitleg,
                   rechts: Switch(value: repo.demo, onChanged: repo.zetDemo),
                 ),
               ),
@@ -142,26 +144,66 @@ class MeerScherm extends StatelessWidget {
     ]);
   }
 
-  static const _geenToestemming =
-      'Sta meldingen toe in de Android-instellingen van deze app.';
-
   Future<void> _zetMeldingen(BuildContext context, bool aan) async {
     final m = ScaffoldMessenger.of(context);
+    final tx = AppStrings.of(context);
     if (aan && !await meldingen.vraagToestemming()) {
-      meld(m, _geenToestemming);
+      meld(m, tx.geenToestemming);
       return;
     }
     await config.zetMeldingen(aan);
   }
 
   Future<void> _logUit(BuildContext context, bool d) async {
+    final tx = AppStrings.of(context);
     if (await bevestig(context,
         donker: d,
-        titel: 'Uitloggen?',
-        tekst: 'Je krijgt dan ook geen batterijmeldingen meer.',
-        jaTekst: 'Uitloggen')) {
+        titel: tx.uitloggenVraag,
+        tekst: tx.uitloggenUitleg,
+        jaTekst: tx.uitloggen)) {
       await repo.logUit();
     }
+  }
+}
+
+/// Titel met daaronder een keuze uit een paar opties.
+class _Segmenten<T extends Object> extends StatelessWidget {
+  final String titel;
+  final Map<T, String> opties;
+  final T gekozen;
+  final ValueChanged<T> onKies;
+  const _Segmenten(
+      {required this.titel,
+      required this.opties,
+      required this.gekozen,
+      required this.onKies});
+
+  @override
+  Widget build(BuildContext context) {
+    final d = isDonker(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(titel,
+          style: const TextStyle(
+              fontSize: AppMaten.fsGroot, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 10),
+      SegmentedButton<T>(
+        showSelectedIcon: false,
+        segments: [
+          for (final o in opties.entries)
+            ButtonSegment(
+                value: o.key,
+                // Krimpt op een smalle telefoon met grote letters.
+                label: FittedBox(fit: BoxFit.scaleDown, child: Text(o.value))),
+        ],
+        selected: {gekozen},
+        onSelectionChanged: (s) => onKies(s.first),
+        style: SegmentedButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          selectedBackgroundColor: AppKleuren.accent(d),
+          selectedForegroundColor: AppKleuren.opAccent(d),
+        ),
+      ),
+    ]);
   }
 }
 
@@ -172,15 +214,15 @@ class LogboekScherm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = isDonker(context);
+    final tx = AppStrings.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Vervangen batterijen')),
+      appBar: AppBar(title: Text(tx.vervangenBatterijen)),
       body: repo.logboek.isEmpty
           ? LegeStaat(
               donker: d,
               icoon: Icons.battery_full,
-              titel: 'Nog geen vervangen batterijen',
-              uitleg:
-                  'Tik bij een melding op "Ik heb de batterij vervangen", dan komt hij hier te staan.')
+              titel: tx.logboekLeeg,
+              uitleg: tx.logboekLeegUitleg)
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -191,9 +233,9 @@ class LogboekScherm extends StatelessWidget {
                       donker: d,
                       padding: EdgeInsets.zero,
                       child: Regel(
-                          titel: v.zone,
+                          titel: repo.logboekNaam(tx, v),
                           uitleg:
-                              '${v.type.contains('Sensor') ? 'Kamersensor' : 'Radiatorknop'}, ${datumTekst(v.op, repo.nu())}'),
+                              '${tx.onderdeel(v.type)}, ${tx.datumTekst(v.op, repo.nu())}'),
                     ),
                   ),
               ],

@@ -4,7 +4,7 @@
     <!-- allowBackup uit: de tokens zijn versleuteld met een sleutel die niet
          meegaat in een back-up. -->
     <application
-        android:label="Verwarming"
+        android:label="@string/app_name"
         android:allowBackup="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

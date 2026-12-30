@@ -5,8 +5,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:workmanager/workmanager.dart';
 
-import '../models/models.dart';
+import '../app_config.dart';
 import '../teksten.dart';
+import '../models/models.dart';
 import 'evohome_api.dart';
 import 'evohome_client.dart';
 import 'evohome_repository.dart';
@@ -37,6 +38,14 @@ class MeldingenService {
   MeldingenService(this.opslag);
 
   static bool get ondersteund => Platform.isAndroid;
+
+  /// Teksten voor meldingen: de keuze in Meer, anders de taal van de telefoon.
+  /// Op de achtergrond is er geen scherm om die van over te nemen.
+  Future<AppStrings> _teksten() async {
+    final d = await opslag.alles();
+    return AppConfig.teksten(
+        d['taal'], PlatformDispatcher.instance.locales, d['taalToestel']);
+  }
 
   Future<void> _init() async {
     if (_klaar) return;
@@ -105,18 +114,19 @@ class MeldingenService {
 
   Future<void> toon(int id, String titel, String tekst) async {
     await _init();
+    final tx = await _teksten();
     await _plugin.show(
       id: id,
       title: titel,
       body: tekst,
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           'storingen',
-          'Batterijen en storingen',
-          channelDescription: 'Lege batterijen en verbroken verbindingen',
+          tx.batterijenEnStoringen,
+          channelDescription: tx.kanaalUitleg,
           importance: Importance.high,
           priority: Priority.high,
-          color: Color(0xFFFF8A3D),
+          color: const Color(0xFFFF8A3D),
         ),
       ),
     );
@@ -128,6 +138,7 @@ class MeldingenService {
     if (!repo.ingelogd || repo.demo) return true;
     await repo.ververs(handmatig: true); // beëindigt zo nodig ook de vakantie
     final instellingen = await opslag.alles();
+    final tx = await _teksten();
     final aan = instellingen['meldingen'] != 'nee';
     final fout = repo.fout;
     if (fout != null) {
@@ -135,8 +146,7 @@ class MeldingenService {
       // Anders zouden de batterijmeldingen ongemerkt stoppen.
       if (aan && instellingen['uitgelogdGemeld'] != 'ja') {
         await opslag.zet('uitgelogdGemeld', 'ja');
-        await toon(1, 'Log opnieuw in',
-            'De app kan je batterijen niet meer controleren.');
+        await toon(1, tx.logOpnieuwIn, tx.uitgelogdMelding);
       }
       return true;
     }
@@ -145,8 +155,8 @@ class MeldingenService {
     for (final Storing s in await repo.nieuwOmTeMelden()) {
       await toon(
           s.sleutel.hashCode & 0x7fffffff,
-          '${repo.zoneNaam(s.zoneId)}: ${storingKort(s)}',
-          storingLang(s));
+          '${repo.zoneNaam(tx, s.zoneId)}: ${tx.storingKort(s)}',
+          tx.storingLang(s));
     }
     return true;
   }

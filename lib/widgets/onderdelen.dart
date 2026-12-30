@@ -14,11 +14,12 @@ bool isDonker(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
 /// Werkt ook als het sheet intussen dicht is.
 void voerUit(BuildContext context, Future<void> Function() f, {String? klaar}) {
   final m = ScaffoldMessenger.of(context);
+  final tx = AppStrings.of(context);
   f().then((_) {
     if (klaar != null) meld(m, klaar);
   }, onError: (Object e) {
     debugPrint('Wijziging mislukt: $e');
-    meld(m, 'Niet gelukt. ${e is EvohomeFout ? e.tekst : ''}'.trim());
+    meld(m, '${tx.nietGelukt} ${e is EvohomeFout ? tx.fout(e) : ''}'.trim());
   });
 }
 
@@ -31,14 +32,15 @@ class Kop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = isDonker(context);
+    final tx = AppStrings.of(context);
     final r = repo;
     final op = r?.status?.opgehaald;
     final sub = r == null
         ? null
         : [
             if (r.demo) 'Demo',
-            if (op != null) 'stand van ${momentTekst(op, r.nu())}',
-            if (r.isVerversen) op == null ? 'gegevens ophalen' : 'wordt ververst',
+            if (op != null) tx.standVan(tx.momentTekst(op, r.nu())),
+            if (r.isVerversen) op == null ? tx.gegevensOphalen : tx.wordtVerverst,
           ].join(', ');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
@@ -185,12 +187,7 @@ class StoringPil extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(storingIcoon(storing), size: 14, color: k),
         const SizedBox(width: 4),
-        Text(
-            storing.isBatterij
-                ? 'Batterij'
-                : storing.isVerbinding
-                    ? 'Geen verbinding'
-                    : 'Storing',
+        Text(AppStrings.of(context).storingPil(storing),
             style: TextStyle(
                 color: k,
                 fontSize: AppMaten.fsKlein,
@@ -232,6 +229,7 @@ class GradenTeller extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = isDonker(context);
+    final tx = AppStrings.of(context);
     Widget knop(IconData i, String label, double naar) => Material(
           color: AppKleuren.kaart2(d),
           shape: CircleBorder(side: BorderSide(color: AppKleuren.kaartRand(d))),
@@ -250,13 +248,13 @@ class GradenTeller extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(children: [
-        knop(Icons.remove, 'Halve graad lager', waarde - 0.5),
+        knop(Icons.remove, tx.lager, waarde - 0.5),
         Expanded(
           child: Semantics(
             liveRegion: true,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(graden(waarde),
+              child: Text(tx.graden(waarde),
                   style: const TextStyle(
                       fontSize: AppMaten.fsGrootCijfer,
                       height: 1.1,
@@ -264,7 +262,7 @@ class GradenTeller extends StatelessWidget {
             ),
           ),
         ),
-        knop(Icons.add, 'Halve graad hoger', waarde + 0.5),
+        knop(Icons.add, tx.hoger, waarde + 0.5),
       ]),
     );
   }
@@ -283,7 +281,8 @@ Future<T?> toonSheet<T>(BuildContext context,
       builder: (context) => StatefulBuilder(
         builder: (context, zet) => SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            padding: EdgeInsets.fromLTRB(
+                20, 0, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

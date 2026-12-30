@@ -27,4 +27,6 @@ Future<void> main() async {
   }
   runApp(VerwarmingApp(config: config, repo: repo, meldingen: meldingen));
   unawaited(meldingen.plan());
+  unawaited(config.onthoudToestelTaal(
+      WidgetsBinding.instance.platformDispatcher.locales));
 }

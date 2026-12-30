@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../teksten.dart';
 import '../services/evohome_api.dart';
 import '../services/evohome_repository.dart';
 import '../services/meldingen_service.dart';
@@ -23,7 +24,7 @@ class _LoginSchermState extends State<LoginScherm> {
   final _wachtwoord = TextEditingController();
   bool _zichtbaar = false;
   bool _bezig = false;
-  String? _fout;
+  String Function(AppStrings tx)? _fout;
 
   @override
   void dispose() {
@@ -35,7 +36,7 @@ class _LoginSchermState extends State<LoginScherm> {
   Future<void> _logIn() async {
     if (_bezig) return;
     if (_email.text.trim().isEmpty || _wachtwoord.text.isEmpty) {
-      setState(() => _fout = 'Vul je e-mailadres en wachtwoord in.');
+      setState(() => _fout = (tx) => tx.inlogLeeg);
       return;
     }
     setState(() {
@@ -51,7 +52,7 @@ class _LoginSchermState extends State<LoginScherm> {
       debugPrint('Inloggen: $e');
       if (mounted) {
         setState(() => _fout =
-            e is EvohomeFout ? e.tekst : 'Inloggen lukt niet. Probeer het opnieuw.');
+            (tx) => e is EvohomeFout ? tx.fout(e) : tx.inlogMislukt);
       }
     } finally {
       if (mounted) setState(() => _bezig = false);
@@ -61,6 +62,7 @@ class _LoginSchermState extends State<LoginScherm> {
   @override
   Widget build(BuildContext context) {
     final d = isDonker(context);
+    final tx = AppStrings.of(context);
     final opnieuw = Navigator.of(context).canPop();
     return Scaffold(
       appBar: opnieuw ? AppBar() : null,
@@ -78,14 +80,13 @@ class _LoginSchermState extends State<LoginScherm> {
                         size: 64, color: AppKleuren.accent(d)),
                   ),
                   const SizedBox(height: 12),
-                  const Text('Inloggen bij je Evohome',
-                      style: TextStyle(
+                  Text(tx.inlogTitel,
+                      style: const TextStyle(
                           fontSize: 32,
                           height: 1.2,
                           fontWeight: FontWeight.w700)),
                   const SizedBox(height: 12),
-                  Text(
-                      'Gebruik je account van Total Connect Comfort, hetzelfde als in de Evohome-app.',
+                  Text(tx.inlogUitleg,
                       style: bijtekst(d).copyWith(fontSize: AppMaten.fsGroot)),
                   const SizedBox(height: 24),
                   TextField(
@@ -95,7 +96,7 @@ class _LoginSchermState extends State<LoginScherm> {
                     textInputAction: TextInputAction.next,
                     autocorrect: false,
                     autofillHints: const [AutofillHints.username],
-                    decoration: const InputDecoration(labelText: 'E-mailadres'),
+                    decoration: InputDecoration(labelText: tx.email),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -106,11 +107,11 @@ class _LoginSchermState extends State<LoginScherm> {
                     onSubmitted: (_) => _logIn(),
                     autofillHints: const [AutofillHints.password],
                     decoration: InputDecoration(
-                      labelText: 'Wachtwoord',
+                      labelText: tx.wachtwoord,
                       suffixIcon: IconButton(
                         tooltip: _zichtbaar
-                            ? 'Wachtwoord verbergen'
-                            : 'Wachtwoord tonen',
+                            ? tx.wachtwoordVerbergen
+                            : tx.wachtwoordTonen,
                         icon: Icon(_zichtbaar
                             ? Icons.visibility_off
                             : Icons.visibility),
@@ -121,7 +122,7 @@ class _LoginSchermState extends State<LoginScherm> {
                   if (_fout != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
-                      child: Text(_fout!,
+                      child: Text(_fout!(tx),
                           style: TextStyle(
                               fontSize: AppMaten.fsGroot,
                               color: AppKleuren.gevaar(d))),
@@ -130,16 +131,15 @@ class _LoginSchermState extends State<LoginScherm> {
                   PrimaryButton(
                       donker: d,
                       breed: true,
-                      tekst: _bezig ? 'Bezig met inloggen' : 'Inloggen',
+                      tekst: _bezig ? tx.inlogBezig : tx.inloggen,
                       onPressed: _bezig ? null : _logIn),
                   if (!opnieuw)
                     TextButton(
                         onPressed:
                             _bezig ? null : () => widget.repo.zetDemo(true),
-                        child: const Text('Eerst rondkijken in de demo')),
+                        child: Text(tx.eerstDemo)),
                   const SizedBox(height: 12),
-                  Text(
-                      'Je wachtwoord wordt niet bewaard. De app bewaart alleen een versleutelde toegangssleutel op je telefoon.',
+                  Text(tx.wachtwoordUitleg,
                       style: bijtekst(d)),
                 ],
               ),

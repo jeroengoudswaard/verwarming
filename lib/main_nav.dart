@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'app_config.dart';
+import 'teksten.dart';
 import 'screens/meer_scherm.dart';
 import 'screens/status_scherm.dart';
 import 'screens/thuis_scherm.dart';
@@ -68,6 +69,7 @@ class _MainNavState extends State<MainNav> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final d = Theme.of(context).brightness == Brightness.dark;
+    final tx = AppStrings.of(context);
     final repo = widget.repo;
     return ListenableBuilder(
       listenable: repo,
@@ -94,16 +96,16 @@ class _MainNavState extends State<MainNav> with WidgetsBindingObserver {
             selectedIndex: _tab,
             onDestinationSelected: (i) => setState(() => _tab = i),
             destinations: [
-              const NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
-                  label: 'Thuis'),
+              NavigationDestination(
+                  icon: const Icon(Icons.home_outlined),
+                  selectedIcon: const Icon(Icons.home),
+                  label: tx.tabThuis),
               NavigationDestination(
                   icon: bel(Icons.notifications_outlined),
                   selectedIcon: bel(Icons.notifications),
-                  label: 'Status'),
-              const NavigationDestination(
-                  icon: Icon(Icons.menu), label: 'Meer'),
+                  label: tx.tabStatus),
+              NavigationDestination(
+                  icon: const Icon(Icons.menu), label: tx.tabMeer),
             ],
           ),
         );

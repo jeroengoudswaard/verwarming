@@ -2,13 +2,34 @@ import '../models/models.dart';
 
 enum FoutSoort { netwerk, inloggen, teDruk, server }
 
-/// Fout met een tekst die zo op het scherm kan.
-class EvohomeFout implements Exception {
+/// Wat er misging. De tekst erbij staat in AppStrings.fout.
+enum Fout {
+  teVaakInloggen(FoutSoort.teDruk),
+  onjuisteInlog(FoutSoort.inloggen),
+  uitgelogd(FoutSoort.inloggen),
+  geenReactie(FoutSoort.netwerk),
+  geenVerbinding(FoutSoort.netwerk),
+  teDruk(FoutSoort.teDruk),
+  serverfout(FoutSoort.server),
+  onverwacht(FoutSoort.server),
+  nietUitgevoerd(FoutSoort.server),
+  geenEvohome(FoutSoort.server),
+  regelaarWeg(FoutSoort.server),
+  standOnbekend(FoutSoort.server);
+
   final FoutSoort soort;
-  final String tekst;
-  const EvohomeFout(this.soort, this.tekst);
+  const Fout(this.soort);
+}
+
+class EvohomeFout implements Exception {
+  final Fout fout;
+
+  /// HTTP-status bij [Fout.serverfout].
+  final int? status;
+  const EvohomeFout(this.fout, {this.status});
+  FoutSoort get soort => fout.soort;
   @override
-  String toString() => tekst;
+  String toString() => 'EvohomeFout(${fout.name}${status == null ? '' : ' $status'})';
 }
 
 /// Wat de app van Evohome nodig heeft. [EvohomeClient] praat met de echte

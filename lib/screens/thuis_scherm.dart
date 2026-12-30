@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../teksten.dart';
 import '../models/models.dart';
 import '../services/evohome_api.dart';
 import '../services/evohome_repository.dart';
-import '../teksten.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common/buttons.dart';
 import '../widgets/common/card_container.dart';
@@ -21,10 +21,11 @@ class ThuisScherm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = isDonker(context);
+    final tx = AppStrings.of(context);
     final s = repo.status;
     const gat = SizedBox(height: 8);
     return Column(children: [
-      Kop(titel: 'Thuis', repo: repo),
+      Kop(titel: tx.tabThuis, repo: repo),
       Expanded(
         child: RefreshIndicator(
           onRefresh: () => repo.ververs(handmatig: true),
@@ -37,18 +38,18 @@ class ThuisScherm extends StatelessWidget {
                 if (repo.fout == null)
                   Padding(
                     padding: const EdgeInsets.all(32),
-                    child: Text('Je huis wordt voor het eerst opgehaald.',
+                    child: Text(tx.eersteKeer,
                         textAlign: TextAlign.center, style: bijtekst(d)),
                   )
                 else
                   const SizedBox.shrink()
               else ...[
-                _meldingen(d),
+                _meldingen(d, tx),
                 gat,
                 _statusKaart(context, d, s),
                 gat,
                 _knoppen(context, d, s),
-                SectieKop(donker: d, tekst: 'Zones'),
+                SectieKop(donker: d, tekst: tx.zones),
                 for (final z in s.zones) ...[_zone(context, d, s, z), gat],
               ],
             ],
@@ -59,28 +60,29 @@ class ThuisScherm extends StatelessWidget {
   }
 
   Widget _foutKaart(BuildContext context, bool d) {
+    final tx = AppStrings.of(context);
     final inloggen = repo.fout!.soort == FoutSoort.inloggen;
     return CardContainer(
       donker: d,
       padding: EdgeInsets.zero,
       child: Regel(
         icoon: inloggen ? Icons.lock_outline : Icons.cloud_off,
-        titel: inloggen ? 'Log opnieuw in' : 'Verversen mislukt',
+        titel: inloggen ? tx.logOpnieuwIn : tx.verversenMislukt,
         uitleg: inloggen
-            ? 'Resideo accepteert de bewaarde sleutel niet meer.'
-            : repo.fout!.tekst,
+            ? tx.sleutelVerlopen
+            : tx.fout(repo.fout!),
         rechts: TextButton(
           onPressed: inloggen
               ? () => Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => LoginScherm(repo: repo)))
               : () => repo.ververs(handmatig: true),
-          child: Text(inloggen ? 'Inloggen' : 'Opnieuw'),
+          child: Text(inloggen ? tx.inloggen : tx.opnieuw),
         ),
       ),
     );
   }
 
-  Widget _meldingen(bool d) {
+  Widget _meldingen(bool d, AppStrings tx) {
     final f = repo.storingen;
     if (f.isEmpty) {
       return CardContainer(
@@ -89,8 +91,8 @@ class ThuisScherm extends StatelessWidget {
         child: Regel(
             icoon: Icons.check_circle_outline,
             icoonKleur: AppKleuren.succes(d),
-            titel: 'Geen meldingen',
-            uitleg: 'Alle batterijen en verbindingen in orde'),
+            titel: tx.geenMeldingen,
+            uitleg: tx.geenMeldingenUitleg),
       );
     }
     final rood = AppKleuren.gevaar(d);
@@ -107,7 +109,7 @@ class ThuisScherm extends StatelessWidget {
           child: Column(children: [
             Row(children: [
               Expanded(
-                child: Text(f.length == 1 ? '1 melding' : '${f.length} meldingen',
+                child: Text(tx.aantalMeldingen(f.length),
                     style: const TextStyle(
                         fontSize: AppMaten.fsGroot,
                         fontWeight: FontWeight.w700)),
@@ -121,12 +123,12 @@ class ThuisScherm extends StatelessWidget {
                   Icon(storingIcoon(s), size: 20, color: rood),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(repo.zoneNaam(s.zoneId),
+                    child: Text(repo.zoneNaam(tx, s.zoneId),
                         style: const TextStyle(
                             fontSize: AppMaten.fsGroot,
                             fontWeight: FontWeight.w500)),
                   ),
-                  Text(storingKort(s), style: bijtekst(d)),
+                  Text(tx.storingKort(s), style: bijtekst(d)),
                 ]),
               ),
           ]),
@@ -144,6 +146,7 @@ class ThuisScherm extends StatelessWidget {
   }
 
   Widget _statusKaart(BuildContext context, bool d, HuisStatus s) {
+    final tx = AppStrings.of(context);
     final aan = s.stand != HuisStand.uit;
     final vakantie = s.stand == HuisStand.vakantie;
     final uitTeZetten = repo.installatie?.apiNaamVoor(HuisStand.uit) != null;
@@ -159,9 +162,10 @@ class ThuisScherm extends StatelessWidget {
         Regel(
           icoon: standIcoon(s.stand),
           icoonKleur: vakantie ? AppKleuren.accent(d) : null,
-          titel: standNaam(s.stand),
+          titel: tx.standNaam(s.stand),
           titelGrootte: 20,
-          uitleg: statusRegel(s, repo.zoneNaam, repo.nu(), einde: _einde(s)),
+          uitleg: tx.statusRegel(s, (id) => repo.zoneNaam(tx, id), repo.nu(),
+              einde: _einde(s)),
           onTap: () => toonSysteemstand(context, repo),
         ),
         if (uitTeZetten) ...[
@@ -170,13 +174,13 @@ class ThuisScherm extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 2, 12, 2),
               child: Row(children: [
-                const Expanded(
-                  child: Text('Verwarming',
-                      style: TextStyle(
+                Expanded(
+                  child: Text(tx.verwarming,
+                      style: const TextStyle(
                           fontSize: AppMaten.fsGroot,
                           fontWeight: FontWeight.w700)),
                 ),
-                Text(aan ? 'Aan' : 'Uit', style: bijtekst(d)),
+                Text(aan ? tx.aan : tx.uit, style: bijtekst(d)),
                 const SizedBox(width: 8),
                 Switch(
                   value: aan,
@@ -193,6 +197,7 @@ class ThuisScherm extends StatelessWidget {
   }
 
   Widget _knoppen(BuildContext context, bool d, HuisStatus s) {
+    final tx = AppStrings.of(context);
     final uit = s.stand == HuisStand.uit;
     final vakantie = s.stand == HuisStand.vakantie;
     void terug() => voerUit(context, repo.terugNaarNormaal);
@@ -201,7 +206,7 @@ class ThuisScherm extends StatelessWidget {
         Expanded(
           child: SecondaryButton(
             donker: d,
-            tekst: vakantie ? 'Tijd wijzigen' : 'Vakantie',
+            tekst: vakantie ? tx.tijdWijzigen : tx.vakantie,
             icoon: vakantie ? Icons.schedule : Icons.luggage_outlined,
             onPressed: uit ? null : () => toonVakantie(context, repo),
           ),
@@ -211,18 +216,18 @@ class ThuisScherm extends StatelessWidget {
           child: s.allesNormaal
               ? SecondaryButton(
                   donker: d,
-                  tekst: 'Alles is normaal',
+                  tekst: tx.allesNormaal,
                   icoon: Icons.check,
                   onPressed: null)
               : s.stand == HuisStand.normaal
                   ? SecondaryButton(
                       donker: d,
-                      tekst: 'Terug naar normaal',
+                      tekst: tx.terugNaarNormaal,
                       icoon: Icons.undo,
                       onPressed: terug)
                   : PrimaryButton(
                       donker: d,
-                      tekst: 'Terug naar normaal',
+                      tekst: tx.terugNaarNormaal,
                       icoon: Icons.undo,
                       onPressed: terug),
         ),
@@ -231,6 +236,7 @@ class ThuisScherm extends StatelessWidget {
   }
 
   Widget _zone(BuildContext context, bool d, HuisStatus s, ZoneStatus z) {
+    final tx = AppStrings.of(context);
     final storing =
         repo.storingen.where((f) => f.zoneId == z.id).firstOrNull;
     final warm = z.vraagtWarmte && s.stand != HuisStand.uit;
@@ -241,21 +247,21 @@ class ThuisScherm extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(repo.zoneNaam(z.id),
+            Text(repo.zoneNaam(tx, z.id),
                 style: const TextStyle(
                     fontSize: AppMaten.fsGroot, fontWeight: FontWeight.w700)),
             if (storing != null)
               StoringPil(storing)
             else
-              Text(zoneRegel(z, s.stand, repo.schema(z.id), repo.nu()),
+              Text(tx.zoneRegel(z, s.stand, repo.schema(z.id), repo.nu()),
                   style: bijtekst(d)),
           ]),
         ),
         const SizedBox(width: 12),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(z.temperatuur == null ? '–' : graden(z.temperatuur!),
+          Text(z.temperatuur == null ? '–' : tx.graden(z.temperatuur!),
               semanticsLabel: z.temperatuur == null
-                  ? 'temperatuur onbekend'
+                  ? tx.temperatuurOnbekend
                   : null,
               style: const TextStyle(
                   fontSize: AppMaten.fsCijfer,
@@ -266,9 +272,9 @@ class ThuisScherm extends StatelessWidget {
               Icon(Icons.local_fire_department,
                   size: 16,
                   color: AppKleuren.accent(d),
-                  semanticLabel: 'vraagt warmte,'),
+                  semanticLabel: tx.vraagtWarmte),
             const SizedBox(width: 3),
-            Text('naar ${graden(z.gewenst)}',
+            Text(tx.naar(z.gewenst),
                 style: warm
                     ? bijtekst(d).copyWith(
                         color: AppKleuren.accentTekst(d),

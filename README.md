@@ -22,7 +22,7 @@ deze computer. Voor een vaste sleutel: zelfde bestand als bij Gym Tracker.
 | `lib/services/evohome_repository.dart` | Cache eerst, dan verversen; wijzigingen direct tonen en terugdraaien bij een fout |
 | `lib/services/meldingen_service.dart` | Achtergrondcontrole en telefoonmeldingen |
 | `lib/services/demo_api.dart` | Voorbeeldhuis voor de demo-modus en de tests |
-| `lib/teksten.dart` | Nederlandse teksten voor tijden, standen en storingen |
+| `lib/teksten.dart` | Alle teksten, Nederlands en Engels |
 | `lib/screens/` | Thuis, Status, Meer, inloggen, sheets en schema's |
 
 ## Goed om te weten

@@ -67,7 +67,7 @@ void main() {
   var nu = DateTime(2026, 12, 29, 12);
   late GeheugenOpslag opslag;
   late NepClient client;
-  const netfout = EvohomeFout(FoutSoort.netwerk, 'Geen verbinding.');
+  const netfout = EvohomeFout(Fout.geenVerbinding);
 
   Future<EvohomeRepository> maak() async {
     final r = EvohomeRepository(opslag: opslag, client: client, nu: () => nu);
@@ -215,6 +215,7 @@ void main() {
     await r.batterijVervangen(s);
     expect((await maak()).storingen, hasLength(2));
     expect(r.logboek.single.zone, 'Slaapkamer');
+    expect(r.logboek.single.zoneId, '3');
 
     client.vast = HuisStatus(
         opgehaald: nu,

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../models/models.dart';
 import '../services/evohome_repository.dart';
 import '../teksten.dart';
+import '../models/models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common/buttons.dart';
 import '../widgets/common/card_container.dart';
@@ -17,12 +17,13 @@ class StatusScherm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = isDonker(context);
+    final tx = AppStrings.of(context);
     final f = repo.storingen;
     final batterij = f.where((s) => s.isBatterij);
     final verbinding = f.where((s) => s.isVerbinding);
     final overig = f.where((s) => !s.isBatterij && !s.isVerbinding);
     return Column(children: [
-      Kop(titel: 'Status', repo: repo),
+      Kop(titel: tx.tabStatus, repo: repo),
       Expanded(
         child: RefreshIndicator(
           onRefresh: () => repo.ververs(handmatig: true),
@@ -36,23 +37,22 @@ class StatusScherm extends StatelessWidget {
                             ? LegeStaat(
                                 donker: d,
                                 icoon: Icons.hourglass_empty,
-                                titel: 'Nog geen gegevens',
-                                uitleg: 'Trek omlaag om te verversen.')
-                            : _inOrde(d)),
+                                titel: tx.nogGeenGegevens,
+                                uitleg: tx.trekOmlaag)
+                            : _inOrde(d, tx)),
                   ),
                 )
               : ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   children: [
-                    ..._groep(context, d, 'Batterij vervangen', batterij),
-                    ..._groep(context, d, 'Geen verbinding', verbinding),
-                    ..._groep(context, d, 'Overig', overig),
+                    ..._groep(context, d, tx.batterijVervangen, batterij),
+                    ..._groep(context, d, tx.geenVerbinding, verbinding),
+                    ..._groep(context, d, tx.overig, overig),
                     if (batterij.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-                        child: Text(
-                            'Heeft een kamer meer radiatorknoppen? Kijk dan op de knoppen zelf welke batterij leeg is.',
+                        child: Text(tx.meerKnoppen,
                             style: bijtekst(d)),
                       ),
                   ],
@@ -62,25 +62,27 @@ class StatusScherm extends StatelessWidget {
     ]);
   }
 
-  Widget _inOrde(bool d) => Column(
+  Widget _inOrde(bool d, AppStrings tx) => Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.check_circle_outline, size: 88, color: AppKleuren.succes(d)),
           const SizedBox(height: 12),
-          const Text('Alles in orde',
-              style: TextStyle(
+          Text(tx.allesInOrde,
+              style: const TextStyle(
                   fontSize: AppMaten.fsTitel, fontWeight: FontWeight.w700)),
           Padding(
             padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-            child: Text('Geen lege batterijen en alle zones zijn bereikbaar.',
+            child: Text(tx.allesInOrdeUitleg,
                 textAlign: TextAlign.center, style: bijtekst(d)),
           ),
         ],
       );
 
   List<Widget> _groep(BuildContext context, bool d, String titel,
-          Iterable<Storing> storingen) =>
-      [
+      Iterable<Storing> storingen) {
+    final tx = AppStrings.of(context);
+    String zone(Storing s) => repo.zoneNaam(tx, s.zoneId);
+    return [
         if (storingen.isNotEmpty) SectieKop(donker: d, tekst: titel),
         for (final s in storingen)
           Padding(
@@ -92,11 +94,11 @@ class StatusScherm extends StatelessWidget {
                 Regel(
                   icoon: storingIcoon(s),
                   icoonKleur: AppKleuren.gevaar(d),
-                  titel: repo.zoneNaam(s.zoneId),
-                  uitleg: storingLang(s) +
+                  titel: zone(s),
+                  uitleg: tx.storingLang(s) +
                       (s.sinds == null
                           ? ''
-                          : '\nSinds ${datumTekst(s.sinds!, repo.nu())}, ${tijdTekst(s.sinds!)}'),
+                          : '\n${tx.sinds(s.sinds!, repo.nu())}'),
                 ),
                 if (s.isBatterij)
                   Padding(
@@ -104,13 +106,12 @@ class StatusScherm extends StatelessWidget {
                     child: SecondaryButton(
                       donker: d,
                       breed: true,
-                      tekst: 'Ik heb de batterij vervangen',
+                      tekst: tx.ikHebVervangen,
                       onPressed: () {
                         repo.batterijVervangen(s);
-                        toonMelding(context,
-                            '${repo.zoneNaam(s.zoneId)} staat in het logboek.',
+                        toonMelding(context, tx.inLogboek(zone(s)),
                             actie: SnackBarAction(
-                                label: 'Ongedaan maken',
+                                label: tx.ongedaan,
                                 onPressed: () => repo.vervangenOngedaan(s)));
                       },
                     ),
@@ -118,5 +119,6 @@ class StatusScherm extends StatelessWidget {
               ]),
             ),
           ),
-      ];
+    ];
+  }
 }

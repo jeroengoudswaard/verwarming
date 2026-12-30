@@ -53,7 +53,7 @@ void main() {
         c.logIn('a', 'b'),
         throwsA(isA<EvohomeFout>()
             .having((e) => e.soort, 'soort', FoutSoort.inloggen)
-            .having((e) => e.tekst, 'tekst', contains('wachtwoord'))));
+            .having((e) => e.fout, 'fout', Fout.onjuisteInlog)));
   });
 
   test('geldig token wordt hergebruikt: precies één aanvraag', () async {

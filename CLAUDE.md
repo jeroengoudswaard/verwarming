@@ -23,45 +23,24 @@ Waar plan en code verschillen, geldt de code.
 - Onbekende `faultType` letterlijk tonen
 - Beeldtaal gelijk aan Gym Tracker, accent oranje
 
-## Te bouwen: Nederlands en Engels
+## Nederlands en Engels (gebouwd in 1.1.0)
 
-Nu is de app alleen Nederlands.
-
-### Instelling
-
-- `AppTaal { auto, engels, nederlands }` in `AppConfig`, bewaard via `Opslag`
-  (sleutel `taal`), standaard `auto`
-- Menu op Meer → Weergave: `Auto` / `English` / `Nederlands`, in dezelfde stijl
-  als de themakeuze
-- `auto` volgt de systeemtaal: `nl` = Nederlands, anders Engels. Een wijziging
-  van de systeemtaal werkt direct door
-
-### Teksten
-
-- `lib/app.dart` zet nu vast `Locale('nl')`: laat `locale` en
-  `supportedLocales` de instelling volgen (`nl` en `en`)
-- `lib/teksten.dart` krijgt beide talen; verplaats ook de losse teksten uit
-  `screens/`, `widgets/`, `main_nav.dart` en de foutmeldingen uit `services/`
-  daarheen. Geen nieuwe pakketten nodig
-- Ook datums, dag- en maandnamen en het decimaalteken (NL `20,5°`, EN `20.5°`)
-- Ook telefoonmeldingen: de achtergrondtaak heeft geen `BuildContext`, dus lees
-  daar de instelling uit `Opslag` en bij `auto` de taal van het platform
-
-### Namen van ruimtes
-
-- Woordenlijst voor gangbare namen, in beide richtingen, niet
-  hoofdlettergevoelig en met behoud van volgnummer (Slaapkamer 2 = Bedroom 2):
-  Woonkamer/Living room, Slaapkamer/Bedroom, Keuken/Kitchen,
-  Badkamer/Bathroom, Werkkamer/Study, Hal/Hall, Zolder/Attic
-- Per zone-ID een eigen NL- en EN-naam in te vullen; die gaat voor
-- Onbekende namen ongewijzigd. Vertalen alleen bij weergave
-  (`EvohomeRepository.zoneNaam` en de schermen die `ZoneInfo.naam` gebruiken)
-- Nooit namen terugschrijven naar Evohome, geen online vertaaldienst
-- Het logboek bewaart de zonenaam als tekst; bewaar daar voortaan ook het
-  zone-ID bij, en laat oude regels staan zoals ze zijn
-
-### Klaar als
-
-- Tests dekken `auto` (nl en andere taal), de ruimtevertaling en de Engelse
-  storingsteksten; bestaande tests blijven slagen
-- De FAQ "Is the app available in English?" op de site is bijgewerkt
+- **App-naam:** volgt de taal van Android, niet de keuze in de app. Standaard
+  "Heating" (`res/values/strings.xml`), Nederlands "Verwarming" (`values-nl`)
+- **Instelling:** `AppTaal { auto, engels, nederlands }` in `AppConfig` (sleutel
+  `taal`), op Meer → Weergave. `auto`: eerste systeemtaal `nl` = Nederlands,
+  anders Engels; een wijziging werkt direct door
+- **Teksten:** alles in `AppStrings` (`lib/teksten.dart`) als `_t(nl, en)`; geen
+  losse teksten in schermen. In een scherm `AppStrings.of(context)`, op de
+  achtergrond `AppConfig.teksten` (instelling, anders taal van het platform,
+  anders de laatst bekende: `taalToestel`)
+- **Fouten:** services gooien een `EvohomeFout` met een `Fout`-code; de tekst
+  staat in `AppStrings.fout`
+- **Engels is `en_GB`:** datums als "10 January" en een week die op maandag begint
+- **Ruimtenamen:** woordenlijst in beide richtingen met behoud van volgnummer
+  (`AppStrings.ruimte`); een eigen naam per zone-ID gaat voor (Meer → Namen van
+  zones, sleutel `zoneNamen`). Toon namen altijd via
+  `EvohomeRepository.zoneNaam`. Nooit terugschrijven naar Evohome
+- **Logboek:** bewaart naam en zone-ID; oude regels zonder ID blijven letterlijk
+- `test/taal_test.dart` loopt alle schermen in het Engels na op Nederlandse
+  woorden; voeg nieuwe schermen daar toe

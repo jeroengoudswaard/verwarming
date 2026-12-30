@@ -9,6 +9,7 @@ dynamic lees(String naam) =>
     jsonDecode(File('test/data/$naam.json').readAsStringSync());
 
 void main() {
+  const tx = AppStrings(nl: true);
   final inst = Installatie.vanApi(lees('installatie') as List)!;
   final status = HuisStatus.vanApi((lees('status') as Map).cast(),
       systeemId: '300', opgehaald: DateTime(2026, 12, 29, 8, 12))!;
@@ -32,7 +33,7 @@ void main() {
     // `since` is lokale tijd zonder zone.
     expect(status.storingen[1].sinds, DateTime(2026, 12, 26, 8, 15));
     // Onbekend type letterlijk tonen.
-    expect(storingLang(status.storingen[0]), 'IetsNieuws');
+    expect(tx.storingLang(status.storingen[0]), 'IetsNieuws');
   });
 
   test('cache heen en terug', () {
@@ -78,9 +79,9 @@ void main() {
 
   test('teksten', () {
     final nu = DateTime(2026, 12, 29, 8);
-    expect(momentTekst(DateTime(2026, 12, 28, 22, 47), nu), 'gisteren 22:47');
-    expect(momentTekst(DateTime(2027, 1, 10, 16), nu),
+    expect(tx.momentTekst(DateTime(2026, 12, 28, 22, 47), nu), 'gisteren 22:47');
+    expect(tx.momentTekst(DateTime(2027, 1, 10, 16), nu),
         'zondag 10 januari 2027, 16:00');
-    expect(graden(20.5), '20,5°');
+    expect(tx.graden(20.5), '20,5°');
   });
 }
